@@ -18,7 +18,8 @@ import {
   loadConfig, saveConfig, clearConfig, connect, inviteLink, parseInvite,
   createLocalLeague, createOnlineLeague, totals, dayKey, toKey,
 } from './store.js'
-import { buildSprites, sprites, paintSky, twinkle } from './sprites.js'
+import { buildSprites, sprites, mountSky, twinkle } from './sprites.js'
+import { THEMES, choice, setChoice, resolved, applyTheme, themeForHour } from './themes.js'
 import SCHEMA from '../supabase/schema.sql?raw'
 
 // ---------- helpers ----------
@@ -73,6 +74,7 @@ const state = {
 }
 const app = document.getElementById('app')
 buildSprites(3)
+applyTheme()
 
 // ---------- coin sound ----------
 let actx
@@ -147,7 +149,7 @@ async function boot() {
     if (!same) { state.cfg = { mode: 'supabase', ...inv, me: null }; saveConfig(state.cfg) }
   }
   if (!state.cfg) return renderWelcome()
-  app.innerHTML = `<div class="loading"><img src="${sprites.drop}" alt=""><span>Connexion</span></div>`
+  if (!document.querySelector(".loader")) app.innerHTML = `<div class="loading"><img src="${sprites.drop}" alt=""><span>Connexion</span></div>`
   try {
     state.store = await connect(state.cfg)
   } catch (e) {
@@ -186,7 +188,7 @@ function renderWelcome() {
   app.innerHTML = `
   <div class="welcome">
     <div class="w-top">
-      <canvas class="sky" aria-hidden="true"></canvas>
+      <div class="sky" aria-hidden="true"></div>
       <div class="w-crew">${crew.map((c, i) => `<img class="bob" style="--d:${i * 0.37}s" src="${avatarSrc(c, [3, 8, 5][i], 4)}" alt="">`).join('')}</div>
     </div>
     <div class="w-body">
@@ -407,7 +409,7 @@ function viewArena(v) {
   const coinH = 3 * sprites.scale
   v.innerHTML = `
   <section class="arena">
-    <canvas class="sky" aria-hidden="true"></canvas>
+    <div class="sky" aria-hidden="true"></div>
     <div class="stage" style="--n:${order.length}">
       ${order.map((r) => {
         const rank = rows.indexOf(r) + 1
@@ -482,17 +484,24 @@ function celebrate(pid, amount) {
 
 // ---------- sky loop ----------
 let sky = null, skyRaf = 0
-function startSky(canvas) {
+function startSky(root) {
   stopSky()
-  if (!canvas) return
-  sky = paintSky(canvas)
+  if (!root) return
+  sky = mountSky(root, resolved())
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   const loop = (t) => {
     if (!sky) return
-    if (!document.hidden) twinkle(sky, t)
-    skyRaf = reduce ? 0 : requestAnimationFrame(loop)
+    const moving = document.hidden || twinkle(sky, t)
+    skyRaf = reduce || !moving ? 0 : requestAnimationFrame(loop)
   }
   loop(performance.now())
+}
+
+// auto theme: check the hour every minute and repaint if it changed
+setInterval(() => { if (applyTheme()) refreshScreen() }, 60000)
+function refreshScreen() {
+  if ($('.shell')) renderView()
+  else if ($('.welcome')) renderWelcome()
 }
 function stopSky() { cancelAnimationFrame(skyRaf); sky = null }
 
@@ -757,6 +766,13 @@ function viewLeague(v) {
     <label class="set toggle"><div><b>Envoyer mes montants</b><small>Pousse une notif aux autres quand j’ajoute</small></div><input type="checkbox" id="ntfy" ${ntfyOn ? 'checked' : ''}></label>` : ''}
   </div>
   <div class="card">
+    <h2 class="label">Thème</h2>
+    <div class="themes">
+      <button class="th auto ${choice() === 'auto' ? 'on' : ''}" data-pick="auto"><span>Auto<small>suit l’heure</small></span><span class="now">${THEMES.find((t) => t.id === themeForHour(new Date().getHours())).label} en ce moment</span></button>
+      ${THEMES.map((t) => `<button class="th ${choice() === t.id ? 'on' : ''}" data-pick="${t.id}"><div class="sky" data-sky="${t.id}" aria-hidden="true"></div><span>${t.label}<small>${t.hours}</small></span></button>`).join('')}
+    </div>
+  </div>
+  <div class="card">
     <h2 class="label">Cet appareil</h2>
     <div class="row2"><button class="btn" id="switch">${icon('Users')}Changer</button><button class="btn danger" id="leave">${icon('LogOut')}Quitter</button></div>
   </div>`
@@ -765,6 +781,11 @@ function viewLeague(v) {
     if (navigator.share) { try { await navigator.share({ title: 'Moula', text: `Rejoins ${s.league.name} sur Moula`, url }) } catch { /* cancelled */ } } else { await navigator.clipboard.writeText(url); toast('Lien copié') }
   })
   $('#copy')?.addEventListener('click', async () => { await navigator.clipboard.writeText(inviteLink(state.cfg)); toast('Lien copié') })
+  for (const el of v.querySelectorAll('[data-sky]')) mountSky(el, el.dataset.sky, 11)
+  v.querySelector('.themes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pick]'); if (!b) return
+    setChoice(b.dataset.pick); applyTheme(); renderView()
+  })
   $('#goonline')?.addEventListener('click', renderCreate)
   $('#notif')?.addEventListener('click', async () => { await Notification.requestPermission(); renderView() })
   $('#ntfy')?.addEventListener('change', (e) => { localStorage.setItem('moula.ntfy', e.target.checked ? 'on' : 'off') })
@@ -780,4 +801,66 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register('./sw.js').catch(() => {})
 }
 
-boot()
+// ---------- launch loader ----------
+// Coins land on a pile while the counter runs in steps of different speeds:
+// fast to 50, slower to 75, fast again to 97, then 100 once the league is loaded.
+function launch() {
+  const ready = boot().catch(() => {})
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = document.createElement('div')
+  el.className = 'loader'
+  el.innerHTML = `<div class="sky" aria-hidden="true"></div>
+    <div class="ld-in">
+      <div class="ld-pile"><img class="ld-spin" src="${sprites.drop}" alt=""></div>
+      <div class="ld-pct">0</div>
+      <div class="ld-bar"><i></i></div>
+      <div class="ld-name">MOULA</div>
+    </div>`
+  document.body.append(el)
+  mountSky(el.querySelector('.sky'), resolved(), 3)
+  const pile = el.querySelector('.ld-pile'), spin = el.querySelector('.ld-spin')
+  const pct = el.querySelector('.ld-pct'), bar = el.querySelector('.ld-bar i')
+  const COINS = 10, COIN_H = 18
+  let coins = 0, isReady = false, skip = false
+  ready.then(() => { isReady = true })
+  const outCubic = (t) => 1 - (1 - t) ** 3
+  const inOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2
+  const outQuad = (t) => 1 - (1 - t) * (1 - t)
+  const steps = [[0, 50, 420, outCubic], [50, 75, 900, inOutSine], [75, 97, 380, outQuad], [97, 100, 260, outCubic]]
+  let i = 0, t0 = performance.now()
+  spin.style.bottom = '8px'
+  const set = (v) => {
+    pct.textContent = Math.floor(v)
+    bar.style.width = v + '%'
+    while (coins < Math.floor(v / (100 / COINS))) {
+      const c = document.createElement('div')
+      c.className = 'c'
+      c.style.backgroundImage = `url(${coins === COINS - 1 ? sprites.top : sprites.edge})`
+      pile.insertBefore(c, spin)
+      coins++
+      spin.style.bottom = coins * COIN_H + 10 + 'px'
+    }
+  }
+  const finish = () => {
+    el.classList.add('out')
+    setTimeout(() => el.remove(), 640)
+  }
+  const frame = (now) => {
+    const [a, b, d, ease] = steps[i]
+    if (i === 3 && !isReady) { t0 = now; requestAnimationFrame(frame); return }
+    const k = skip ? 1 : Math.min(1, (now - t0) / d)
+    set(a + (b - a) * ease(k))
+    if (k >= 1) {
+      if (i === steps.length - 1) { spin.style.opacity = 0; setTimeout(finish, skip ? 0 : 280); return }
+      if (skip && i < 3) { i = 3; set(97) } else i++
+      t0 = now
+    }
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+  const onSkip = () => { skip = true }
+  el.addEventListener('click', onSkip)
+  document.addEventListener('keydown', onSkip, { once: true })
+}
+
+launch()

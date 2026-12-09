@@ -12,6 +12,10 @@ App : https://aaronwwwv.github.io/moula/
 - L'avatar gagne des objets : montre (3), chaîne (5), lunettes (8), couronne (15).
 - L'arène se filtre par total, mois ou semaine.
 
+## Thèmes
+
+Nuit, Aube, Jour, Crépuscule, ou Auto qui suit l'heure : aube de 6 h à 9 h, jour de 9 h à 18 h, crépuscule de 18 h à 21 h, nuit le reste du temps. Réglage dans l'onglet Ligue, propre à chaque téléphone.
+
 ## Mise en ligne de la ligue (une fois, par celui qui crée)
 
 1. Créer un projet gratuit sur https://supabase.com (région Europe).

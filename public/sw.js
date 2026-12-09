@@ -1,5 +1,5 @@
 // Offline shell: cache the app files, always go to the network for data.
-const CACHE = 'moula-v1'
+const CACHE = 'moula-v2'
 self.addEventListener('install', (e) => { self.skipWaiting() })
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()))
