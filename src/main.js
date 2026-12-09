@@ -10,10 +10,10 @@ import './style.css'
 
 import {
   createElement, Trophy, ScrollText, Plus, User, Users, Bell, Share2, Copy, X, Trash2,
-  LogOut, Shuffle, Check, Link, Database, ArrowLeft, RefreshCw,
+  LogOut, Shuffle, Check, Link, Database, ArrowLeft, RefreshCw, Info, UserPlus,
 } from 'lucide'
 import { OPTIONS, CATEGORIES, DEFAULT_AVATAR, normalize, renderAvatar, randomAvatar, GEAR_STEPS } from './avatar.js'
-import { levelOf, progress, titleOf, euros } from './levels.js'
+import { levelOf, progress, titleOf, euros, threshold, TITLES } from './levels.js'
 import {
   loadConfig, saveConfig, clearConfig, connect, inviteLink, parseInvite,
   createLocalLeague, createOnlineLeague, totals, dayKey, toKey,
@@ -25,7 +25,7 @@ import SCHEMA from '../supabase/schema.sql?raw'
 // ---------- helpers ----------
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-const ICONS = { Trophy, ScrollText, Plus, User, Users, Bell, Share2, Copy, X, Trash2, LogOut, Shuffle, Check, Link, Database, ArrowLeft, RefreshCw }
+const ICONS = { Trophy, ScrollText, Plus, User, Users, Bell, Share2, Copy, X, Trash2, LogOut, Shuffle, Check, Link, Database, ArrowLeft, RefreshCw, Info, UserPlus }
 const iconCache = {}
 function icon(name, size = 18) {
   const k = name + size
@@ -73,6 +73,7 @@ const state = {
   cat: 'skin',
 }
 const app = document.getElementById('app')
+{ const amb = document.createElement('div'); amb.className = 'ambient'; amb.setAttribute('aria-hidden', 'true'); amb.innerHTML = '<i></i><i></i>'; document.body.prepend(amb) }
 buildSprites(3)
 applyTheme()
 
@@ -375,7 +376,10 @@ function renderShell() {
   <div class="shell">
     <header class="top">
       <div><div class="month">${MONTHS[now.getMonth()]} ${now.getFullYear()}</div><div class="lg">${esc(state.store.league.name)}</div></div>
-      <div class="live" id="live"></div>
+      <div class="top-r">
+        <button class="info-btn" id="info" aria-label="Rangs et règles">${icon('Info', 18)}</button>
+        <div class="live" id="live"></div>
+      </div>
     </header>
     <main id="view"></main>
     <nav class="tabbar">
@@ -386,6 +390,7 @@ function renderShell() {
       ${tabBtn('ligue', 'Users', 'Ligue')}
     </nav>
   </div>`
+  $('#info').addEventListener('click', openInfo)
   $('.tabbar').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]')
     if (b) { if (state.tab !== b.dataset.tab) { state.tab = b.dataset.tab; state.draft = null; renderView(true) } }
@@ -462,13 +467,18 @@ function viewArena(v) {
       </li>`
     }).join('')}
   </ol>
-  ${s.players.length < 2 ? `<p class="empty">Invite tes potes depuis l’onglet Ligue.</p>` : ''}`
+  <div class="invite-row"><button class="btn small" id="toinvite">${icon('UserPlus', 16)}Inviter</button></div>`
   startSky($('.arena .sky'))
   requestAnimationFrame(() => requestAnimationFrame(() => {
     for (const c of v.querySelectorAll('.col')) c.style.setProperty('--h', c.dataset.h + 'px')
   }))
   v.querySelector('.seg').onclick = (e) => { const b = e.target.closest('[data-period]'); if (b) { state.period = b.dataset.period; renderView() } }
   v.onclick = (e) => {
+    if (e.target.closest('#toinvite')) {
+      state.tab = 'ligue'; renderView(true)
+      requestAnimationFrame(() => $('#invite, .card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+      return
+    }
     const r = e.target.closest('[data-pid]')
     if (r && !e.target.closest('.seg')) openPlayer(r.dataset.pid)
   }
@@ -540,6 +550,38 @@ setInterval(() => {
 // =====================================================================
 // Player sheet
 // =====================================================================
+// ---------- ranks and rules ----------
+const RANK_LOOK = [
+  { skin: 'metisse', hairColor: 'noir', hair: 'rase', beard: 'aucune', top: 'chemise', bottom: 'jogging', shoes: 'nike' },
+  { skin: 'blanche', hairColor: 'brun', hair: 'court', beard: 'aucune', top: 'nike', bottom: 'jogging', shoes: 'nike' },
+  { skin: 'noire', hairColor: 'noir', hair: 'degrade', beard: 'courte', top: 'nike', bottom: 'jean', shoes: 'jordan' },
+  { skin: 'blanche', hairColor: 'blond', hair: 'degrade', beard: 'aucune', top: 'polo', bottom: 'classe', shoes: 'ralph' },
+  { skin: 'metisse', hairColor: 'noir', hair: 'boucles', beard: 'bouc', top: 'denimtears', bottom: 'jean', shoes: 'jordan' },
+  { skin: 'blanche', hairColor: 'brun', hair: 'milong', beard: 'courte', top: 'manteau', bottom: 'classe', shoes: 'costume' },
+  { skin: 'noire', hairColor: 'noir', hair: 'court', beard: 'bouc', top: 'costard', bottom: 'classe', shoes: 'costume' },
+]
+function openInfo() {
+  const myLvl = levelOf(myTotal())
+  sheet(`
+    <h2 class="sheet-title">Rangs</h2>
+    <ol class="ranks">${TITLES.map(([lvl, name], i) => {
+      const next = TITLES[i + 1]
+      const on = myLvl >= lvl && (!next || myLvl < next[0])
+      const gear = GEAR_STEPS.filter((g) => g.level >= lvl && (!next || g.level < next[0])).map((g) => g.label)
+      return `<li class="rank ${on ? 'on' : ''} ${myLvl >= lvl ? 'got' : ''}">
+        <img src="${avatarSrc(RANK_LOOK[i], lvl, 2)}" alt="">
+        <div><b>${name}</b><small>NIV ${lvl}${next ? (next[0] - 1 > lvl ? '–' + (next[0] - 1) : '') : '+'}${gear.length ? ' · ' + gear.join(', ') : ''}</small></div>
+        <span class="th-eur">${lvl === 0 ? '0 €' : euros(threshold(lvl))}</span>
+      </li>`
+    }).join('')}</ol>
+    <h3 class="label">Règles</h3>
+    <ul class="rules">
+      <li>Seuls les business lancés de zéro comptent. Cours particuliers et jobs restent dehors.</li>
+      <li>Le score est le net : revenus moins dépenses.</li>
+      <li>Le niveau n s’atteint à 25 × n² €. Niveau 4 à 400 €, niveau 10 à 2 500 €.</li>
+    </ul>`)
+}
+
 function openPlayer(pid) {
   const s = state.store, p = s.player(pid); if (!p) return
   const mine = s.entries.filter((e) => e.player_id === pid)
@@ -763,7 +805,7 @@ function viewLeague(v) {
   <h1 class="title">${esc(s.league.name)}</h1>
   <div class="code">CODE <b>${esc(s.league.code)}</b></div>
   ${online ? `
-  <div class="card">
+  <div class="card" id="invite">
     <h2 class="label">Inviter</h2>
     <p class="muted">Le lien contient l’accès à la ligue. Envoie-le seulement à ceux qui jouent.</p>
     <div class="row2"><button class="btn primary" id="share">${icon('Share2')}Partager le lien</button><button class="btn" id="copy">${icon('Copy')}Copier</button></div>
@@ -782,15 +824,18 @@ function viewLeague(v) {
     <div class="set"><div><b>Sur ce téléphone</b><small>${perm === 'granted' ? 'Activées' : perm === 'denied' ? 'Bloquées dans les réglages' : perm === 'unsupported' ? 'Installe l’app sur l’écran d’accueil' : 'Désactivées'}</small></div>
       ${perm === 'default' ? `<button class="btn small" id="notif">${icon('Bell', 16)}Activer</button>` : ''}</div>
     ${online && s.league.ntfy_topic ? `
-    <div class="set"><div><b>App fermée (ntfy)</b><small>Installe ntfy et abonne-toi au canal <code>${esc(s.league.ntfy_topic)}</code></small></div>
-      <a class="btn small" href="https://ntfy.sh/${encodeURIComponent(s.league.ntfy_topic)}" target="_blank" rel="noopener">Ouvrir</a></div>
+    <div class="set col"><div><b>Alertes quand l’app est fermée</b><small>Moula ne peut pas te prévenir quand elle est fermée. L’app gratuite ntfy le fait à sa place : installe-la, touche +, colle le canal ci-dessous. Tu reçois une alerte à chaque montant ajouté par quelqu’un.</small></div>
+      <div class="ntfy-line"><code>${esc(s.league.ntfy_topic)}</code><button class="btn small" id="copytopic">${icon('Copy', 16)}Copier</button></div>
+      <div class="row2"><a class="btn small" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">ntfy iPhone</a><a class="btn small" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">ntfy Android</a></div></div>
     <label class="set toggle"><div><b>Envoyer mes montants</b><small>Pousse une notif aux autres quand j’ajoute</small></div><input type="checkbox" id="ntfy" ${ntfyOn ? 'checked' : ''}></label>` : ''}
   </div>
   <div class="card">
     <h2 class="label">Thème</h2>
     <div class="themes">
-      <button class="th auto ${choice() === 'auto' ? 'on' : ''}" data-pick="auto"><span>Auto<small>suit l’heure</small></span><span class="now">${THEMES.find((t) => t.id === themeForHour(new Date().getHours())).label} en ce moment</span></button>
-      ${THEMES.map((t) => `<button class="th ${choice() === t.id ? 'on' : ''}" data-pick="${t.id}"><div class="sky" data-sky="${t.id}" aria-hidden="true"></div><span>${t.label}<small>${t.hours}</small></span></button>`).join('')}
+      <div class="th-preview"><div class="sky" data-sky="${resolved()}" aria-hidden="true"></div>
+        <div class="th-cap"><b>${THEMES.find((t) => t.id === resolved()).label}</b><small>${THEMES.find((t) => t.id === resolved()).hours}</small></div></div>
+      <label class="set toggle"><div><b>Suivre l’heure</b><small>Aube, jour, crépuscule, nuit</small></div><input type="checkbox" id="autoth" ${choice() === 'auto' ? 'checked' : ''}></label>
+      <div class="th-seg">${THEMES.map((t) => `<button class="chip ${resolved() === t.id ? (choice() === 'auto' ? 'soft' : 'on') : ''}" data-pick="${t.id}">${t.label}</button>`).join('')}</div>
     </div>
   </div>
   <div class="card">
@@ -807,6 +852,8 @@ function viewLeague(v) {
     const b = e.target.closest('[data-pick]'); if (!b) return
     setChoice(b.dataset.pick); applyTheme(); renderView()
   })
+  $('#autoth').addEventListener('change', (e) => { setChoice(e.target.checked ? 'auto' : resolved()); applyTheme(); renderView() })
+  $('#copytopic')?.addEventListener('click', async () => { await navigator.clipboard.writeText(s.league.ntfy_topic); toast('Canal copié') })
   $('#goonline')?.addEventListener('click', renderCreate)
   $('#notif')?.addEventListener('click', async () => { await Notification.requestPermission(); renderView() })
   $('#ntfy')?.addEventListener('change', (e) => { localStorage.setItem('moula.ntfy', e.target.checked ? 'on' : 'off') })

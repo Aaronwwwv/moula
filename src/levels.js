@@ -16,16 +16,14 @@ export function progress(total) {
   return { level: lvl, from: a, to: b, t: Math.max(0, Math.min(1, t)), left: Math.max(0, b - Math.max(0, total)) }
 }
 
-const TITLES = [
-  [0, 'Fauché'],
-  [1, 'Débrouillard'],
-  [3, 'Hustler'],
-  [5, 'Entrepreneur'],
-  [8, 'Patron'],
-  [12, 'Investisseur'],
-  [15, 'Magnat'],
-  [20, 'Tycoon'],
-  [30, 'Légende'],
+export const TITLES = [
+  [0, 'Broke'],
+  [1, 'Hustler'],
+  [3, 'Grinder'],
+  [5, 'Shark'],
+  [8, 'Bossman'],
+  [12, 'Mogul'],
+  [20, 'Dragon'],
 ]
 
 export function titleOf(level) {

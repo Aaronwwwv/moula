@@ -8,8 +8,8 @@ App : https://aaronwwwv.github.io/moula/
 
 - Le score est le net (revenus moins dépenses) de chaque joueur.
 - Niveau n atteint à 25 × n² € : niveau 1 à 25 €, 4 à 400 €, 10 à 2 500 €, 20 à 10 000 €.
-- Titres : Fauché, Débrouillard (1), Hustler (3), Entrepreneur (5), Patron (8), Investisseur (12), Magnat (15), Tycoon (20), Légende (30).
-- L'avatar gagne des objets : montre (3), chaîne (5), lunettes (8), couronne (15).
+- Rangs : Broke (0), Hustler (1, 25 €), Grinder (3, 225 €), Shark (5, 625 €), Bossman (8, 1 600 €), Mogul (12, 3 600 €), Dragon (20, 10 000 €). Bouton i en haut à droite.
+- L'avatar gagne des objets : montre (3), chaîne (5), lunettes (8), couronne (20).
 - L'arène se filtre par total, mois ou semaine.
 
 ## Thèmes

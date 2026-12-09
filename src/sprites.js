@@ -61,28 +61,28 @@ export const SKIES = {
     stars: 1, streaks: null,
     city: '#16120C', edge: '#221B11', win: ['#6E5A33', '#C9A96A'], winRate: 0.16,
     ground: '#0F0D0A', groundLine: '#2E2A20',
-    sun: { x: 0.85, y: 0.26, r: 4, core: '#F0E6CC', mid: '#D8CBA8', glow: '#C9A96A', halo: 12, alpha: 0.5 },
+    sun: { x: 0.85, y: 0.26, r: 4, core: '#F0E6CC', mid: '#D8CBA8', glow: '#C9A96A', halo: 12, alpha: 0.5, blur: 3 },
   },
   aube: {
     stops: ['#24122E', '#4E1E3E', '#8E2F3F', '#D24E36', '#F28A45', '#FFC27A'],
     stars: 0.15, streaks: ['#FF9A5C', '#F4704A'],
     city: '#2B1013', edge: '#4D1E1C', win: ['#FF9C5A', '#FFD08A'], winRate: 0.07,
     ground: '#170A0A', groundLine: '#6A2A1E',
-    sun: { x: 0.18, y: 0.66, r: 13, core: '#FFF0B8', mid: '#FFC163', glow: '#FF6A36', halo: 34, alpha: 0.85 },
+    sun: { x: 0.18, y: 0.66, r: 13, core: '#FFF0B8', mid: '#FFC163', glow: '#FF6A36', halo: 34, alpha: 0.85, blur: 4 },
   },
   jour: {
     stops: ['#2A64A8', '#3F7FC0', '#68A2D6', '#9CC8E8', '#CFE6F2'],
     stars: 0, streaks: ['#E8F3FA', '#BFDCEF'],
     city: '#2A3A50', edge: '#3E5270', win: ['#7FA4C8', '#CFE0EE'], winRate: 0.1,
     ground: '#0C1016', groundLine: '#3A4A60',
-    sun: { x: 0.84, y: 0.3, r: 6, core: '#FFFDF0', mid: '#FFF1B8', glow: '#FFF6D6', halo: 22, alpha: 0.7 },
+    sun: { x: 0.84, y: 0.3, r: 6, core: '#FFFDF0', mid: '#FFF1B8', glow: '#FFF6D6', halo: 22, alpha: 0.7, blur: 4 },
   },
   crepuscule: {
     stops: ['#0D0A22', '#21143F', '#3F1D5C', '#6E2A6E', '#B0437A', '#E8707A'],
     stars: 0.55, streaks: ['#C25486', '#8E3A7E'],
     city: '#140A1E', edge: '#2A1640', win: ['#F7C26B', '#FF8FA0'], winRate: 0.12,
     ground: '#0B0710', groundLine: '#3C2456',
-    sun: { x: 0.07, y: 0.66, r: 12, core: '#FFD6A8', mid: '#FF8F7A', glow: '#D9488A', halo: 30, alpha: 0.75 },
+    sun: { x: 0.07, y: 0.66, r: 12, core: '#FFD6A8', mid: '#FF8F7A', glow: '#D9488A', halo: 30, alpha: 0.8, blur: 9 },
   },
 }
 
@@ -144,6 +144,7 @@ export function mountSky(root, themeId = 'nuit', seed = 7) {
     sc.fillRect(x, y, 1, 1)
   }
   sun.style.opacity = s.alpha
+  sun.style.filter = `blur(${s.blur}px)`
 
   // skyline
   const cc = city.getContext('2d')
@@ -165,17 +166,19 @@ export function mountSky(root, themeId = 'nuit', seed = 7) {
   const stars = []
   const n = Math.floor((w * h / 260) * th.stars)
   for (let i = 0; i < n; i++) stars.push([Math.floor(rnd() * w), Math.floor(rnd() * (base * 0.45)), rnd() * 6.28])
-  return { ctx, stars, base: ctx.getImageData(0, 0, w, h) }
+  return { ctx, stars, w, base: ctx.getImageData(0, 0, w, h) }
 }
 
 export function twinkle(sky, t) {
   if (!sky.stars.length) return false
-  const { ctx, stars, base } = sky
+  const { ctx, stars, base, w } = sky
   ctx.putImageData(base, 0, 0)
   ctx.fillStyle = '#F0E6CC'
+  // the sky turns: one art pixel to the right every 4 seconds
+  const drift = t * 0.00025
   for (const [x, y, ph] of stars) {
     ctx.globalAlpha = 0.25 + 0.75 * Math.max(0, Math.sin(t * 0.0012 + ph))
-    ctx.fillRect(x, y, 1, 1)
+    ctx.fillRect(Math.floor(x + drift) % w, y, 1, 1)
   }
   ctx.globalAlpha = 1
   return true

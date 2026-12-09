@@ -40,7 +40,7 @@ export const OPTIONS = {
     { id: 'polo', label: 'Polo' },
   ],
   bottom: [
-    { id: 'classe', label: 'Classe' },
+    { id: 'classe', label: 'Class' },
     { id: 'jogging', label: 'Jogging' },
     { id: 'jean', label: 'Jean' },
   ],
@@ -301,7 +301,7 @@ function drawGear(b, level) {
     rect(b, 7, 7, 2, 2, '#0E0E10'); rect(b, 10, 7, 3, 2, '#0E0E10'); px(b, 9, 7, '#0E0E10')
     px(b, 7, 7, '#5D6B7A'); px(b, 10, 7, '#5D6B7A')
   }
-  if (level >= 15) { // crown
+  if (level >= 20) { // crown
     rect(b, 7, 0, 6, 1, G); px(b, 7, 0, Gs)
     for (const x of [7, 9, 10, 12]) px(b, x, 0, G)
     px(b, 9, 0, '#B3212E')
@@ -358,7 +358,7 @@ export function renderAvatar(cfgIn, level = 0, scale = 4, { blink = false, crop 
   return c
 }
 
-function gearTier(level) { return level >= 15 ? 4 : level >= 8 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0 }
+function gearTier(level) { return level >= 20 ? 4 : level >= 8 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0 }
 
 export function avatarURL(cfg, level, scale, opts) {
   return renderAvatar(cfg, level, scale, opts).toDataURL()
@@ -368,5 +368,5 @@ export const GEAR_STEPS = [
   { level: 3, label: 'Montre' },
   { level: 5, label: 'Chaîne' },
   { level: 8, label: 'Lunettes' },
-  { level: 15, label: 'Couronne' },
+  { level: 20, label: 'Couronne' },
 ]
