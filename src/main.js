@@ -461,7 +461,7 @@ function viewArena(v) {
         <img class="head" src="${avatarSrc(r.player.avatar, pr.level, 3, { crop: 'head' })}" alt="">
         <div class="mid">
           <div class="nm"><b>${esc(r.player.name)}</b><span class="lv">NIV ${pr.level}</span><span class="ti">${titleOf(pr.level)}</span></div>
-          <div class="xp" title="${euros(pr.left)} avant le niveau ${pr.level + 1}"><i style="width:${(pr.t * 100).toFixed(1)}%"></i></div>
+          <div class="xp" title="${pr.max ? 'Rang max' : euros(pr.left) + ' avant ' + titleOf(pr.level + 1)}"><i style="width:${(pr.t * 100).toFixed(1)}%"></i></div>
         </div>
         <div class="amt ${r.total < 0 ? 'neg' : ''}">${euros(r.total)}</div>
       </li>`
@@ -570,7 +570,7 @@ function openInfo() {
       const gear = GEAR_STEPS.filter((g) => g.level >= lvl && (!next || g.level < next[0])).map((g) => g.label)
       return `<li class="rank ${on ? 'on' : ''} ${myLvl >= lvl ? 'got' : ''}">
         <img src="${avatarSrc(RANK_LOOK[i], lvl, 2)}" alt="">
-        <div><b>${name}</b><small>NIV ${lvl}${next ? (next[0] - 1 > lvl ? '–' + (next[0] - 1) : '') : '+'}${gear.length ? ' · ' + gear.join(', ') : ''}</small></div>
+        <div><b>${name}</b><small>NIV ${lvl}${gear.length ? ' · ' + gear.join(', ') : ''}</small></div>
         <span class="th-eur">${lvl === 0 ? '0 €' : euros(threshold(lvl))}</span>
       </li>`
     }).join('')}</ol>
@@ -578,7 +578,6 @@ function openInfo() {
     <ul class="rules">
       <li>Seuls les business lancés de zéro comptent. Cours particuliers et jobs restent dehors.</li>
       <li>Le score est le net : revenus moins dépenses.</li>
-      <li>Le niveau n s’atteint à 25 × n² €. Niveau 4 à 400 €, niveau 10 à 2 500 €.</li>
     </ul>`)
 }
 
@@ -756,7 +755,7 @@ function viewMe(v) {
       <h1 class="title">${esc(p.name)}</h1>
       <div class="lvline"><span class="lv">NIV ${pr.level}</span> ${titleOf(pr.level)}</div>
       <div class="xp big"><i style="width:${(pr.t * 100).toFixed(1)}%"></i></div>
-      <div class="xpl">${euros(pr.left)} avant NIV ${pr.level + 1}${next ? ` · ${next.label} au NIV ${next.level}` : ''}</div>
+      <div class="xpl">${pr.max ? 'Rang max' : `${euros(pr.left)} avant ${titleOf(pr.level + 1)}`}${next ? ` · ${next.label} au rang ${titleOf(next.level)}` : ''}</div>
     </div>
   </section>
   <div class="tiles" id="me-tiles">${meTiles(all, mtot, rank, mine.length)}</div>

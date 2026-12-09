@@ -7,9 +7,8 @@ App : https://aaronwwwv.github.io/moula/
 ## Règles
 
 - Le score est le net (revenus moins dépenses) de chaque joueur.
-- Niveau n atteint à 25 × n² € : niveau 1 à 25 €, 4 à 400 €, 10 à 2 500 €, 20 à 10 000 €.
-- Rangs : Broke (0), Hustler (1, 25 €), Grinder (3, 225 €), Shark (5, 625 €), Bossman (8, 1 600 €), Mogul (12, 3 600 €), Dragon (20, 10 000 €). Bouton i en haut à droite.
-- L'avatar gagne des objets : montre (3), chaîne (5), lunettes (8), couronne (20).
+- Rangs (net en euros) : Broke (0), Hustler (1 500), Grinder (2 500), Elite (4 500), Bossman (15 000), Gazo (40 000), Dragon céleste (100 000). Bouton i en haut à droite.
+- L'avatar gagne des objets : montre (Grinder), chaîne (Elite), lunettes (Bossman), couronne (Dragon céleste).
 - L'arène se filtre par total, mois ou semaine.
 
 ## Thèmes
