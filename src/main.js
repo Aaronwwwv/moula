@@ -185,8 +185,10 @@ function renderWelcome() {
   ]
   app.innerHTML = `
   <div class="welcome">
-    <canvas class="sky" aria-hidden="true"></canvas>
-    <div class="w-crew">${crew.map((c, i) => `<img class="bob" style="--d:${i * 0.37}s" src="${avatarSrc(c, [3, 8, 5][i], 4)}" alt="">`).join('')}</div>
+    <div class="w-top">
+      <canvas class="sky" aria-hidden="true"></canvas>
+      <div class="w-crew">${crew.map((c, i) => `<img class="bob" style="--d:${i * 0.37}s" src="${avatarSrc(c, [3, 8, 5][i], 4)}" alt="">`).join('')}</div>
+    </div>
     <div class="w-body">
       <h1 class="logo">MOULA</h1>
       <p class="w-sub">Chaque euro gagné sur un nouveau business fait monter ta pile.</p>
