@@ -241,30 +241,51 @@ function renderJoin() {
   })
 }
 
+// Accepts the API URL, the dashboard link or the bare project id.
+// With nothing usable, reads the project id inside the anon key.
+function projectUrl(raw, key) {
+  const v = String(raw || '').trim()
+  let m = v.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i)
+  if (m) return `https://${m[1].toLowerCase()}.supabase.co`
+  m = v.match(/^https?:\/\/([a-z0-9-]+)\.supabase\.(co|in)/i)
+  if (m) return `https://${m[1].toLowerCase()}.supabase.${m[2]}`
+  if (/^https:\/\/[^\s]+$/.test(v)) return v.replace(/\/+$/, '')
+  if (/^[a-z0-9]{15,30}$/i.test(v)) return `https://${v.toLowerCase()}.supabase.co`
+  try {
+    const p = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    if (p.ref) return `https://${p.ref}.supabase.co`
+  } catch { /* not a JWT */ }
+  return null
+}
+
 function renderCreate() {
   page('Nouvelle ligue', `
     <ol class="steps">
       <li>Crée un projet gratuit sur <a href="https://supabase.com/dashboard/new" target="_blank" rel="noopener">supabase.com</a>.</li>
       <li>Dans <b>SQL Editor</b>, colle le script et lance <b>Run</b>.
         <button class="btn small" id="copysql">${icon('Copy', 16)}Copier le script</button></li>
-      <li>Dans <b>Project Settings › API</b>, copie l’URL et la clé <b>anon public</b>.</li>
+      <li>Dans <b>Project Settings › Data API</b>, copie la <b>Project URL</b>. Dans <b>API Keys</b>, copie la clé <b>anon public</b>.</li>
     </ol>
-    <label class="field"><span>URL du projet</span><input id="url" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false"></label>
+    <label class="field"><span>URL du projet</span><input id="url" placeholder="https://xxxx.supabase.co ou lien du tableau de bord" autocomplete="off" spellcheck="false"></label>
     <label class="field"><span>Clé anon</span><input id="key" placeholder="eyJhbGciOi…" autocomplete="off" spellcheck="false"></label>
     <label class="field"><span>Nom de la ligue</span><input id="lname" maxlength="32" value="La déterre"></label>
     <p class="err" id="err"></p>
     <button class="btn primary wide" id="go">Créer la ligue</button>`)
   $('#copysql').addEventListener('click', async () => { await navigator.clipboard.writeText(SCHEMA); toast('Script copié') })
   $('#go').addEventListener('click', async (ev) => {
-    const url = $('#url').value.trim().replace(/\/+$/, ''), key = $('#key').value.trim()
-    if (!/^https:\/\/.+/.test(url) || key.length < 20) { $('#err').textContent = 'URL ou clé manquante.'; return }
+    const key = $('#key').value.trim()
+    const url = projectUrl($('#url').value, key)
+    if (!url || key.length < 20) { $('#err').textContent = 'URL ou clé manquante.'; return }
+    $('#url').value = url
     ev.target.disabled = true; ev.target.textContent = 'Création…'
     try {
       const code = await createOnlineLeague(url, key, $('#lname').value.trim() || 'Ligue')
       state.cfg = { mode: 'supabase', url, key, league: code, me: null }; saveConfig(state.cfg)
       boot()
     } catch (e) {
-      $('#err').textContent = /relation|does not exist|schema cache/i.test(e.message) ? 'Tables introuvables : lance le script SQL d’abord.' : e.message
+      $('#err').textContent = /relation|does not exist|schema cache/i.test(e.message) ? 'Tables introuvables : lance le script SQL d’abord.'
+        : /fetch|network/i.test(e.message) ? 'Projet injoignable : vérifie l’URL (elle finit par .supabase.co).'
+        : /api key|jwt|401/i.test(e.message) ? 'Clé refusée : prends la clé anon public.' : e.message
       ev.target.disabled = false; ev.target.textContent = 'Créer la ligue'
     }
   })
