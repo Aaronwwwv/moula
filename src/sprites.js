@@ -88,6 +88,7 @@ export const SKIES = {
 
 const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
 
+const skies = new Map() // painted once per theme, seed and size
 export function mountSky(root, themeId = 'nuit', seed = 7, { city: withCity = true, horizon = null } = {}) {
   const th = SKIES[themeId] || SKIES.nuit
   root.innerHTML = '<canvas class="s-bg"></canvas><canvas class="s-sun"></canvas><canvas class="s-city"></canvas>'
@@ -96,6 +97,12 @@ export function mountSky(root, themeId = 'nuit', seed = 7, { city: withCity = tr
   const h = Math.max(40, Math.ceil(root.clientHeight / P))
   for (const c of [bg, sun, city]) { c.width = w; c.height = h }
   const base = horizon ? Math.round(h * horizon) : h - 12
+  const key = [themeId in SKIES ? themeId : 'nuit', seed, withCity, horizon, w, h].join()
+  sun.style.opacity = th.sun.alpha; sun.style.filter = `blur(${th.sun.blur}px)`
+  // the pixels are read back only by a sky that twinkles
+  const result = (stars) => { const c = bg.getContext('2d'); let px = null; return { ctx: c, stars, w, get base() { return (px ||= c.getImageData(0, 0, w, h)) } } }
+  const hit = skies.get(key)
+  if (hit) { [bg, sun, city].forEach((c, i) => c.getContext('2d').drawImage(hit.layers[i], 0, 0)); return result(hit.stars) }
   let r = seed
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647)
 
@@ -143,8 +150,6 @@ export function mountSky(root, themeId = 'nuit', seed = 7, { city: withCity = tr
     sc.fillStyle = d <= s.r * 0.6 ? s.core : d <= s.r ? s.mid : `rgb(${gr},${gg},${gb})`
     sc.fillRect(x, y, 1, 1)
   }
-  sun.style.opacity = s.alpha
-  sun.style.filter = `blur(${s.blur}px)`
 
   // skyline
   const cc = city.getContext('2d')
@@ -168,7 +173,9 @@ export function mountSky(root, themeId = 'nuit', seed = 7, { city: withCity = tr
   const stars = []
   const n = Math.floor((w * h / 260) * th.stars)
   for (let i = 0; i < n; i++) stars.push([Math.floor(rnd() * w), Math.floor(rnd() * (base * 0.45)), rnd() * 6.28])
-  return { ctx, stars, w, base: ctx.getImageData(0, 0, w, h) }
+  if (skies.size > 24) skies.clear()
+  skies.set(key, { stars, layers: [bg, sun, city].map((c) => { const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage(c, 0, 0); return k }) })
+  return result(stars)
 }
 
 export function twinkle(sky, t) {

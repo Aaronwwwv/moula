@@ -10,7 +10,8 @@ import './style.css'
 
 import { state, me, game, story, totalOf } from './state.js'
 import { $, esc, icon, avatarSrc, toast, layers, still, fail } from './ui/kit.js'
-import { euros, levelOf, titleOf } from './levels.js'
+import { euros, levelOf, titleOf, progress } from './levels.js'
+import { hqStill, seedOf } from './world/city.js'
 import { buildSprites, mountSky, sprites, picto } from './sprites.js'
 import { resolved, applyTheme } from './themes.js'
 import { tafOf } from './game.js'
@@ -49,9 +50,22 @@ function shell() {
   $('#gear').onclick = () => openLigue()
   $('#flame').onclick = () => go('duel')
   $('.tabbar').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); else if (e.target.closest('#add')) openAdd() }
-  live(); render(true); keepAddress(); offerInstall()
+  live(); render(true); keepAddress(); offerInstall(); warm()
   // home screen shortcut on Android
   if (new URLSearchParams(location.search).has('add')) { history.replaceState(null, '', location.pathname); setTimeout(openAdd, 700) }
+}
+// Draws the characters and buildings of the other tabs in small steps, so
+// that the first visit is instant.
+function warm() {
+  const s = state.store, jobs = []
+  for (const [k, n] of [['feu', 2], ['feu', 5], ['gel', 2], ['coupe', 1], ['sous', 2], ['roi', 2], ['oeil', 2]]) jobs.push(() => { picto(k, n); picto(k, n, true) })
+  for (const p of s.players) {
+    const all = totalOf(p.id), t = progress(all)
+    jobs.push(() => avatarSrc(p.avatar, t.level, 2, { crop: 'head' }), () => avatarSrc(p.avatar, t.level, 4, {}), () => avatarSrc(p.avatar, t.level, 4, { flip: true }),
+      () => hqStill(t.level, t.t, { theme: resolved(), seed: seedOf(p.id), lights: s.entries.filter((e) => e.player_id === p.id).length }))
+  }
+  const step = () => { if (state.store !== s || !jobs.length) return; if (!document.hidden) jobs.shift()(); setTimeout(step, 90) }
+  setTimeout(step, 1600)
 }
 function go(tab, anchor) {
   if (tab === 'ligue') return openLigue(anchor)
@@ -69,7 +83,7 @@ function render(fresh) {
   $('.tabbar').dataset.at = state.tab
   if (fresh) { scrollTo(0, 0); v.className = 'v-' + state.tab; v.onclick = null }
   VIEWS[state.tab](v, fresh)
-  if (fresh && !still()) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter') } else v.classList.remove('enter')
+  if (fresh && !still()) v.classList.add('enter'); else v.classList.remove('enter')
   const f = game().flame(), mine = tafOf(me())[game().today] != null
   $('#flame').innerHTML = `<img src="${picto('feu', 2, !f.n)}" alt=""><b>${f.n}</b>`; $('#flame').setAttribute('aria-label', `Flamme : ${f.n} jour${f.n > 1 ? 's' : ''}`)
   $('[data-tab="duel"]').classList.toggle('dot', !mine || !!recapReady())
