@@ -92,7 +92,7 @@ function live() {
   const el = $('#live'); if (!el) return
   const s = state.store, w = s.waiting || 0
   el.className = s.mode === 'local' ? '' : s.online ? 'on' : 'off'
-  el.textContent = s.mode === 'local' ? 'sur ce téléphone' : w ? `${w} en attente` : s.online ? 'en direct' : 'hors ligne'
+  el.textContent = s.mode === 'local' ? 'en local' : w ? `${w} en attente` : s.online ? 'en direct' : 'hors ligne'
 }
 
 // ---------- what happens in the league ----------

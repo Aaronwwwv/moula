@@ -341,3 +341,16 @@ input[type="date"] { -webkit-appearance: none; appearance: none; }
 
 .note a { display: inline-block; padding: 9px 12px; margin: -9px -6px; }
 .sheet .steps { margin-bottom: 18px; }
+/* long names and small phones */
+#live { white-space: nowrap; }
+.entry .l1 { flex-wrap: wrap; row-gap: 0; } .entry .l1 .bz { min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.row .nm { flex-wrap: wrap; column-gap: 8px; row-gap: 0; } .row .nm b { max-width: 100%; }
+@media (max-width: 350px) {
+  .row { grid-template-columns: 18px 36px 1fr auto; gap: 7px; } .row .head { width: 36px; } .row .amt { font-size: 16px; }
+  .top-r { gap: 6px; } .top-l { min-width: 0; }
+}
+@media (max-height: 620px) {
+  .add-sheet .amount { height: 56px; margin-top: 4px; } .add-sheet .amount b { font-size: calc(46px * var(--k, 1)); line-height: 56px; }
+  .add-sheet .prev p { margin: 4px 0 6px; } .add-sheet .more { margin: 0 0 4px; }
+  .add-sheet .key { height: 40px; font-size: 21px; } .add-sheet .pad { gap: 7px 8px; margin-bottom: 11px; }
+}
