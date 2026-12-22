@@ -5,7 +5,7 @@ export const THEMES = [
   { id: 'nuit', label: 'Nuit', hours: '21 h – 6 h', paper: '#0a0908' },
   { id: 'aube', label: 'Aube', hours: '6 h – 9 h', paper: '#120908' },
   { id: 'jour', label: 'Jour', hours: '9 h – 18 h', paper: '#0a0d12' },
-  { id: 'crepuscule', label: 'Crépuscule', hours: '18 h – 21 h', paper: '#0c0912' },
+  { id: 'crepuscule', label: 'Crépuscule', hours: '18 h – 21 h', paper: '#07060f' },
 ]
 
 export function themeForHour(h) {

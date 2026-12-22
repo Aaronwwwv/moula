@@ -88,14 +88,14 @@ export const SKIES = {
 
 const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
 
-export function mountSky(root, themeId = 'nuit', seed = 7) {
+export function mountSky(root, themeId = 'nuit', seed = 7, { city: withCity = true, horizon = null } = {}) {
   const th = SKIES[themeId] || SKIES.nuit
   root.innerHTML = '<canvas class="s-bg"></canvas><canvas class="s-sun"></canvas><canvas class="s-city"></canvas>'
   const [bg, sun, city] = root.querySelectorAll('canvas')
   const w = Math.max(40, Math.ceil(root.clientWidth / P))
   const h = Math.max(40, Math.ceil(root.clientHeight / P))
   for (const c of [bg, sun, city]) { c.width = w; c.height = h }
-  const base = h - 12
+  const base = horizon ? Math.round(h * horizon) : h - 12
   let r = seed
   const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647)
 
@@ -148,7 +148,7 @@ export function mountSky(root, themeId = 'nuit', seed = 7) {
 
   // skyline
   const cc = city.getContext('2d')
-  let x = 0
+  let x = withCity ? 0 : w
   while (x < w) {
     const bw = 5 + Math.floor(rnd() * 9)
     const bh = 8 + Math.floor(rnd() * (h * 0.32))
@@ -160,8 +160,10 @@ export function mountSky(root, themeId = 'nuit', seed = 7) {
     if (rnd() < 0.25) { cc.fillStyle = th.city; cc.fillRect(x + Math.floor(bw / 2), base - bh - 3, 1, 3) }
     x += bw + (rnd() < 0.3 ? 1 : 0)
   }
-  cc.fillStyle = th.ground; cc.fillRect(0, base, w, h - base)
-  cc.fillStyle = th.groundLine; cc.fillRect(0, base, w, 1)
+  if (withCity) {
+    cc.fillStyle = th.ground; cc.fillRect(0, base, w, h - base)
+    cc.fillStyle = th.groundLine; cc.fillRect(0, base, w, 1)
+  }
 
   const stars = []
   const n = Math.floor((w * h / 260) * th.stars)
@@ -182,4 +184,20 @@ export function twinkle(sky, t) {
   }
   ctx.globalAlpha = 1
   return true
+}
+
+// ---------- pixel pictograms: reactions, trophies, flame ----------
+const PICTO = {
+  feu: [['....r.....', '....rr....', '...rrr..r.', '.r.rorr.r.', '.rrroorrr.', 'rrroyoorr.', 'rroyyyoorr', 'rroywyyorr', '.rroywyor.', '..rrooor..'], { r: '#e2482d', o: '#ff8a3c', y: '#ffc94f', w: '#fff3c4' }],
+  sous: [['..oooooo..', '.ohhhhggo.', 'ohhggggmmo', 'ohgmhhgmmo', 'ohgmhggmdo', 'oggmhhgmdo', 'oggmhggmdo', 'ogmmhhmddo', '.ommmmddo.', '..oooooo..'], { o: '#3a2a10', h: '#f8e2a0', g: '#dcb964', m: '#b8944f', d: '#7a5c2a' }],
+  roi: [['..........', 'y...y...y.', 'yy.yyy.yy.', 'yhyyhyyhy.', 'yhhyhyhhy.', 'yhhhhhhhy.', 'yrhhbhhry.', 'yhhhhhhhy.', 'ddddddddd.', '..........'], { y: '#c9962e', h: '#ffd667', r: '#d23a3a', b: '#3c8fd6', d: '#8a6420' }],
+  oeil: [['..........', '..kkkkkk..', '.kwwwwwwk.', 'kwwwbbwwwk', 'kwwbkhbwwk', 'kwwbkkbwwk', 'kwwwbbwwwk', '.kwwwwwwk.', '..kkkkkk..', '..........'], { k: '#1b1a22', w: '#f4efe2', b: '#3c8fd6', h: '#ffffff' }],
+  coupe: [['oooooooooooo', 'oyhhyyyyyyso', 'oyhyyyyyyyso', '.oyhyyyyyso.', 'o.oyhyyyso.o', '.oooyhyysooo', '....oyyso...', '.....oso....', '.....oso....', '....oyyso...', '...oddddso..', '...oooooooo.'], { o: '#4a3310', y: '#d9a93e', h: '#ffe9a6', s: '#9a7024', d: '#6d5a3a' }],
+  gel: [['..........', '....cc....', '.c..cc..c.', '..c.cc.c..', '...cwwc...', 'ccccwwcccc', '...cwwc...', '..c.cc.c..', '.c..cc..c.', '....cc....'], { c: '#7cc7e8', w: '#eafaff' }],
+}
+const pictoCache = {}
+export function picto(name, scale = 2, dim = false) {
+  const k = name + scale + dim
+  if (!pictoCache[k]) { const [rows, pal] = PICTO[name]; const p = dim ? Object.fromEntries(Object.keys(pal).map((c, i) => [c, ['#3a3630', '#4a453d', '#575147', '#635c51', '#2f2b26'][i % 5]])) : pal; const w = Math.max(...rows.map((r) => r.length)); pictoCache[k] = grid(rows.map((r) => r.padEnd(w, '.')), p, scale).toDataURL() }
+  return pictoCache[k]
 }
