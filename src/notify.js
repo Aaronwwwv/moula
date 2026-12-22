@@ -5,7 +5,18 @@ import { titleOf, euros } from './levels.js'
 import * as push from './push.js'
 
 // what my friends receive, sent by my phone
-export function announce(e, ev) {
+// Waits a little, so a typing mistake can be cancelled before it reaches them.
+// Leaving the app sends at once. Returns the cancel function.
+export function announce(e, ev, ms = 5500) {
+  let done = false
+  const stop = () => { done = true; clearTimeout(t); document.removeEventListener('visibilitychange', hide) }
+  const fire = () => { if (!done) { stop(); tell(e, ev) } }
+  const hide = () => { if (document.hidden) fire() }
+  const t = setTimeout(fire, ms)
+  document.addEventListener('visibilitychange', hide)
+  return stop
+}
+function tell(e, ev) {
   const s = state.store, name = s.player(e.player_id)?.name
   if (s.mode !== 'supabase' || !name || localStorage.getItem('moula.send') === 'off') return
   const extra = ev?.rank != null ? ' · rang ' + titleOf(ev.rank) : ev?.passed?.length ? (ev.place === 1 ? ' · prend la tête' : ' · passe devant ' + ev.passed.map((i) => s.player(i)?.name).join(', ')) : ''

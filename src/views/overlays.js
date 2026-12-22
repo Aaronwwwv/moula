@@ -177,11 +177,11 @@ export function openRecap() {
 }
 
 // ---------- rank up: the old place leaves, the new one rises ----------
-export function rankUp(level, before, pid = state.cfg.me) {
+export function rankUp(level, before, pid = state.cfg.me, after) {
   const p = state.store.player(pid); if (!p) return
   const gear = GEAR_STEPS.filter((s) => s.level > before && s.level <= level), seed = seedOf(pid), n = entriesOf(pid).length
   let c, timers = []
-  const { el, close } = screen('rankup', `<div class="ru-city"></div><div class="ru-flash"></div><div class="ru-in"><div class="ru-k">Nouveau rang</div><div class="ru-n">${titleOf(level)}</div><div class="ru-p">${PLACES[level]}</div>${gear.length ? `<div class="ru-g">${gear.map((s) => s.label).join(', ')} en plus sur ton perso</div>` : ''}</div>`, { onClose: () => { timers.forEach(clearTimeout); c?.destroy() } })
+  const { el, close } = screen('rankup', `<div class="ru-city"></div><div class="ru-flash"></div><div class="ru-in"><div class="ru-k">Nouveau rang</div><div class="ru-n">${titleOf(level)}</div><div class="ru-p">${PLACES[level]}</div>${gear.length ? `<div class="ru-g">${gear.map((s) => s.label).join(', ')} en plus sur ton perso</div>` : ''}</div>`, { onClose: () => { timers.forEach(clearTimeout); c?.destroy(); after?.() } })
   c = mountCity(el.querySelector('.ru-city'), { theme: resolved(), zoom: innerHeight >= 780 ? 3 : 2 })
   const one = (rank, t) => c.set([{ id: pid, name: p.name, avatar: p.avatar, rank, t, lights: n, share: 1, place: 1, label: '', me: true }])
   one(before, 1)

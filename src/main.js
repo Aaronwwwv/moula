@@ -17,6 +17,7 @@ import { tafOf } from './game.js'
 import { play } from './sound.js'
 import { setGo } from './nav.js'
 import { local } from './notify.js'
+import { keepAddress, offerInstall } from './install.js'
 import { viewVille, unmountVille, celebrate, forgetCam } from './views/ville.js'
 import { viewDuel } from './views/duel.js'
 import { viewFeed, REACTS } from './views/feed.js'
@@ -48,7 +49,7 @@ function shell() {
   $('#gear').onclick = () => openLigue()
   $('#flame').onclick = () => go('duel')
   $('.tabbar').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); else if (e.target.closest('#add')) openAdd() }
-  live(); render(true)
+  live(); render(true); keepAddress(); offerInstall()
   // home screen shortcut on Android
   if (new URLSearchParams(location.search).has('add')) { history.replaceState(null, '', location.pathname); setTimeout(openAdd, 700) }
 }

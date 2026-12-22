@@ -7,6 +7,7 @@ import { randomAvatar } from '../avatar.js'
 import { levelOf } from '../levels.js'
 import { resolved } from '../themes.js'
 import { play } from '../sound.js'
+import { standalone } from '../install.js'
 import { mountEditor } from './moi.js'
 import SCHEMA from '../../supabase/schema.sql?raw'
 
@@ -34,10 +35,15 @@ export function switchTo(cfg) { if (!cfg) return; const { name, ...c } = cfg; st
 
 // An invite never replaces the current league silently.
 export function takeInvite(hash) {
-  const inv = parseInvite(hash); if (!inv) return false
+  const found = parseInvite(hash); if (!found) return false
+  const { me: self, ...inv } = found
   history.replaceState(null, '', location.pathname + location.search)
   if (state.cfg?.league === inv.league) return false
-  const known = knownLeagues().find((l) => l.league === inv.league), next = { mode: 'supabase', ...inv, me: known?.me || null }
+  if (standalone()) { // the icon opens on the same address every time
+    if (localStorage.getItem('moula.start') === inv.league) return false
+    localStorage.setItem('moula.start', inv.league)
+  }
+  const known = knownLeagues().find((l) => l.league === inv.league), next = { mode: 'supabase', ...inv, me: known?.me || (standalone() ? self : null) }
   if (!state.cfg) { state.cfg = next; saveConfig(next); return true }
   setTimeout(() => confirmSheet('Changer de ligue ?', 'Ce lien ouvre une autre ligue. L’actuelle reste dans les réglages, tu pourras y revenir.', 'Changer', () => switchTo(next), false), 900)
   return false
@@ -45,6 +51,7 @@ export function takeInvite(hash) {
 
 function welcome() {
   clean()
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search)
   app.innerHTML = `<div class="welcome"><div class="city" id="wc"></div><div class="w-body"><h1 class="logo">MOULA</h1>
     <div class="w-actions"><button class="btn primary big" data-go="create">Créer une ligue</button><button class="btn" data-go="join">Rejoindre avec un lien</button><button class="btn flat" data-go="local">Essayer sur ce téléphone</button></div></div></div>`
   city = mountCity($('#wc'), { theme: resolved() })
@@ -68,7 +75,7 @@ function localScreen() {
 }
 function joinScreen() {
   page('Rejoindre', `<label class="field"><span>Lien d’invitation</span><textarea id="inv" rows="4" autocapitalize="off" spellcheck="false"></textarea></label><p class="err" role="alert"></p><button class="btn primary wide big" id="go">Rejoindre</button>`)
-  $('#go').onclick = () => { const inv = parseInvite($('#inv').value); if (!inv) { $('.err').textContent = 'Ce lien n’est pas une invitation Moula. Copie-le en entier.'; play('error'); return } switchTo({ mode: 'supabase', ...inv, me: knownLeagues().find((l) => l.league === inv.league)?.me || null }) }
+  $('#go').onclick = () => { const inv = parseInvite($('#inv').value); if (!inv) { $('.err').textContent = 'Ce lien n’est pas une invitation Moula. Copie-le en entier.'; play('error'); return } switchTo({ mode: 'supabase', url: inv.url, key: inv.key, league: inv.league, me: knownLeagues().find((l) => l.league === inv.league)?.me || null }) }
 }
 
 // Accepts the API URL, the dashboard link or the bare project id.

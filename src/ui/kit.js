@@ -1,6 +1,6 @@
 // Small interface kit: icons, toasts, bottom sheets with drag, counters.
 import {
-  createElement, Trophy, ScrollText, Plus, User, Users, Bell, Share2, Copy, X, Trash2, LogOut, Shuffle, Check, Link, Database,
+  createElement, Trophy, ScrollText, Plus, User, Users, Bell, Share2, Share, Download, Copy, X, Trash2, LogOut, Shuffle, Check, Link, Database,
   ArrowLeft, RefreshCw, Info, UserPlus, Settings, Building2, Swords, Lock, Delete, Pencil, Play, Shirt, Target, ChevronRight, CloudOff, Volume2, Calendar, StickyNote, ImageDown, Flame,
 } from 'lucide'
 import { normalize, renderAvatar } from '../avatar.js'
@@ -8,7 +8,7 @@ import { play } from '../sound.js'
 
 export const $ = (s, r = document) => r.querySelector(s)
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-const ICONS = { Trophy, ScrollText, Plus, User, Users, Bell, Share2, Copy, X, Trash2, LogOut, Shuffle, Check, Link, Database, ArrowLeft, RefreshCw, Info, UserPlus, Settings, Building2, Swords, Lock, Delete, Pencil, Play, Shirt, Target, ChevronRight, CloudOff, Volume2, Calendar, StickyNote, ImageDown, Flame }
+const ICONS = { Trophy, ScrollText, Plus, User, Users, Bell, Share2, Share, Download, Copy, X, Trash2, LogOut, Shuffle, Check, Link, Database, ArrowLeft, RefreshCw, Info, UserPlus, Settings, Building2, Swords, Lock, Delete, Pencil, Play, Shirt, Target, ChevronRight, CloudOff, Volume2, Calendar, StickyNote, ImageDown, Flame }
 const iconCache = {}
 export function icon(name, size = 18) {
   const k = name + size

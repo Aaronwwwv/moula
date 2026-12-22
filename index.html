@@ -8,7 +8,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Moula">
-  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="manifest" id="mf" href="./manifest.webmanifest">
+  <script>
+    // iPhone: the installed app does not share storage with Safari. Without a
+    // start_url it opens on the current address, which carries the league.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) document.getElementById('mf').href = './manifest-ios.webmanifest'
+  </script>
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>Moula</title>

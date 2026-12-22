@@ -8,6 +8,7 @@ import { mountSky } from '../sprites.js'
 import { play, soundOn, setSound } from '../sound.js'
 import { reboot, whoScreen, createScreen, switchTo } from './accueil.js'
 import * as push from '../push.js'
+import { installKind, install, steps } from '../install.js'
 import SCHEMA from '../../supabase/schema.sql?raw'
 
 const toggle = (id, label, on, sub = '') => `<label class="set toggle"><div><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</div><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`
@@ -29,12 +30,14 @@ export function openLigue(anchor) {
     <section class="box"><h3 class="label">Affichage</h3>${toggle('snd', 'Sons', soundOn())}${toggle('auto', 'Thème selon l’heure', choice() === 'auto')}
       <div class="themes" role="group" aria-label="Thème">${THEMES.map((t) => `<button class="th" data-pick="${t.id}"><div class="sky" data-sky="${t.id}"></div><span>${t.label}</span></button>`).join('')}</div></section>
     <section class="box"><h3 class="label">Ce téléphone</h3>
+      ${{ ios: steps, prompt: `<button class="btn primary wide" id="inst">${icon('Download', 17)}Installer l’app</button>` }[installKind()] || ''}
       ${others.length ? `<ul class="leagues">${others.map((l) => `<li><button class="btn wide" data-lg="${esc(l.league)}">${icon('RefreshCw', 16)}${esc(l.name || l.league)}</button></li>`).join('')}</ul>` : ''}
       <div class="row2"><button class="btn" id="who">${icon('Users', 17)}Changer de joueur</button><button class="btn red" id="leave">${icon('LogOut', 17)}Quitter</button></div></section>`, {
     label: 'Réglages de la ligue', cls: 'tall',
     onMount(el, close) {
       const q = (x) => el.querySelector(x)
       q('#share')?.addEventListener('click', shareInvite)
+      q('#inst')?.addEventListener('click', () => { install(); close() })
       q('#copy')?.addEventListener('click', () => copy(inviteLink(state.cfg), 'Lien copié'))
       q('#online')?.addEventListener('click', () => { close(); createScreen() })
       q('#send')?.addEventListener('change', (e) => localStorage.setItem('moula.send', e.target.checked ? 'on' : 'off'))

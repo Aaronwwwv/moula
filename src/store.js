@@ -33,7 +33,7 @@ export function parseInvite(text) {
   if (!m) return null
   try {
     const o = JSON.parse(unb64url(m[1]))
-    if (/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(String(o.u).replace(/\/+$/, '')) && o.k && /^[A-Z0-9]{4,24}$/.test(o.c)) return { url: o.u.replace(/\/+$/, ''), key: String(o.k), league: o.c }
+    if (/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(String(o.u).replace(/\/+$/, '')) && o.k && /^[A-Z0-9]{4,24}$/.test(o.c)) return { url: o.u.replace(/\/+$/, ''), key: String(o.k), league: o.c, me: String(text).match(/[&]p=([0-9a-f-]{36})\b/i)?.[1] || null }
   } catch { /* bad link */ }
   return null
 }
@@ -187,6 +187,7 @@ class SupaStore extends Base {
   }
   // one path for every wake up: send what waits, then read
   resync() {
+    if (this.dead) return
     clearTimeout(this.t)
     this.t = setTimeout(async () => {
       try {
@@ -246,9 +247,10 @@ class SupaStore extends Base {
         const { error, status } = await this.send(op)
         if (error) {
           const final = status >= 400 && status < 500 && ![401, 408, 429].includes(status)
-          if (!final) { this.emit({ kind: 'status' }); break }
+          if (!final) { this.emit({ kind: 'status' }); clearTimeout(this.retry); this.retry = setTimeout(() => this.resync(), 15000); break }
           this.emit({ kind: 'refused', op, message: error.message })
         }
+        this.seq++ // a read started before this write is out of date
         // keep it visible until the next read
         if (!error) { applyOp(op, this.server); if (op.t === 'add') { const r = this.server.entries.find((e) => e.id === op.row.id); if (r) delete r.pending } }
         this.outbox.shift(); this.save(); this.merge()
@@ -283,7 +285,7 @@ class SupaStore extends Base {
     this.merge(); this.resync(); return data
   }
   destroy() {
-    super.destroy(); clearTimeout(this.t); this.seq++
+    super.destroy(); this.dead = true; clearTimeout(this.t); clearTimeout(this.retry); this.seq++
     document.removeEventListener('visibilitychange', this.onWake); window.removeEventListener('pageshow', this.onWake); window.removeEventListener('online', this.onWake)
     if (this.channel) { const c = this.channel; this.channel = null; this.sb.removeChannel(c) }
   }
