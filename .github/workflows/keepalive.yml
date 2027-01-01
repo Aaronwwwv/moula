@@ -1,0 +1,34 @@
+name: Keep league awake
+# Supabase pauses free projects that get almost no requests for 7 days.
+# This reads the league a few times a day. A failed run sends an email.
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the league
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::warning::SUPABASE_URL or SUPABASE_ANON_KEY is missing, nothing was read"
+            exit 0
+          fi
+          auth=(-H "apikey: $KEY")
+          # old keys are JWTs and also go in Authorization
+          case "$KEY" in eyJ*) auth+=(-H "Authorization: Bearer $KEY") ;; esac
+          for table in leagues players entries; do
+            # the answer is never printed: this log is public
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 --retry 3 --retry-all-errors "${auth[@]}" "${URL%/}/rest/v1/$table?select=created_at&limit=5" || true)
+            echo "$table: $code"
+            if [ "$code" != 200 ]; then
+              echo "::error::The league does not answer. Open supabase.com and check that the project is not paused."
+              exit 1
+            fi
+          done

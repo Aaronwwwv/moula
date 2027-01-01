@@ -36,6 +36,10 @@ Roue crantée, Notifications, « Sur ce téléphone ». Sur iPhone, l'app doit �
 
 Le téléphone qui ajoute un montant chiffre et signe le message, la fonction Postgres `push_relay` le transmet aux services de notification.
 
+## Éviter la mise en pause
+
+Supabase met en pause les projets gratuits presque pas utilisés pendant 7 jours. `.github/workflows/keepalive.yml` lit la ligue toutes les 4 heures. Il lui faut deux secrets dans le dépôt (Settings, Secrets and variables, Actions) : `SUPABASE_URL` et `SUPABASE_ANON_KEY`. GitHub coupe les tâches planifiées après 60 jours sans activité sur le dépôt : les réactiver dans l'onglet Actions.
+
 ## Sans réseau
 
 Les ajouts restent sur le téléphone et partent au retour du réseau, sans doublon.
